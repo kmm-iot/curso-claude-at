@@ -1,0 +1,122 @@
+<div class="fade-in">
+  <div class="page-header">
+    <div class="header-back">
+      <a [routerLink]="listUrl" class="back-link" aria-label="Volver a la lista de platos">
+        <lucide-icon aria-hidden="true" name="chevron-left" [size]="18"></lucide-icon>
+      </a>
+      <h1>{{ pageTitle }}</h1>
+    </div>
+  </div>
+
+  <div class="sr-only" aria-live="polite" aria-atomic="true">{{ statusMessage() }}</div>
+
+  @if (error()) {
+    <div class="alert-error" role="alert">{{ error() }}</div>
+  }
+
+  @if (errorList().length > 0) {
+    <div class="alert-error" id="error-summary" #errorSummary tabindex="-1" role="group" aria-labelledby="error-summary-title">
+      <h2 id="error-summary-title" class="summary-title">{{ summaryTitle }}</h2>
+      <ul>
+        @for (e of errorList(); track e.fieldId) {
+          <li><a [href]="'#' + e.fieldId" (click)="focusField($event, e.fieldId)">{{ e.message }}</a></li>
+        }
+      </ul>
+    </div>
+  }
+
+  <form class="card form-card" novalidate [attr.aria-busy]="loading() ? 'true' : null" (ngSubmit)="onSubmit()">
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="field-label" for="dish-name">Nombre del plato (obligatorio)</label>
+        <input type="text" class="form-control" [(ngModel)]="form.name" (ngModelChange)="clearFieldError('name')" id="dish-name" name="name" placeholder="Ensalada César" [attr.aria-invalid]="fieldErrors().name ? 'true' : null" [attr.aria-describedby]="fieldErrors().name ? 'dish-name-error' : null" />
+        @if (fieldErrors().name) {
+          <p class="field-error" id="dish-name-error">{{ fieldErrors().name }}</p>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="dish-price">Precio (€) (obligatorio)</label>
+        <input type="number" class="form-control" [(ngModel)]="form.price" (ngModelChange)="clearFieldError('price')" id="dish-price" name="price" [attr.aria-invalid]="fieldErrors().price ? 'true' : null" [attr.aria-describedby]="fieldErrors().price ? 'dish-price-error' : null" />
+        @if (fieldErrors().price) {
+          <p class="field-error" id="dish-price-error">{{ fieldErrors().price }}</p>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="dish-category">Categoría</label>
+        <select class="form-control" [(ngModel)]="form.category" id="dish-category" name="category">
+          @for (c of categories; track c) {
+            <option [value]="c">{{ getCategoryLabel(c) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="dish-available">Disponible</label>
+        <select class="form-control" [(ngModel)]="form.available" id="dish-available" name="available">
+          <option [ngValue]="true">Sí</option>
+          <option [ngValue]="false">No</option>
+        </select>
+      </div>
+
+      <div class="form-group form-full">
+        <label class="field-label" for="dish-description">Descripción (opcional)</label>
+        <textarea class="form-control" [(ngModel)]="form.description" id="dish-description" name="description" rows="3" placeholder="Una deliciosa ensalada con..."></textarea>
+      </div>
+    </div>
+
+    <fieldset class="ingredients-section">
+      <legend><h2>Ingredientes del plato</h2></legend>
+
+      @if (form.ingredients.length > 0) {
+        <ul class="ingredient-chips">
+          @for (ing of form.ingredients; track ing.ingredientId) {
+            <li class="ingredient-chip">
+              <span>{{ getIngredientName(ing.ingredientId) }} — {{ ing.quantity }}</span>
+              <button type="button" class="chip-remove" [attr.aria-label]="'Quitar ' + getIngredientName(ing.ingredientId)" (click)="removeIngredient(ing.ingredientId)">
+                <lucide-icon aria-hidden="true" name="trash-2" [size]="12"></lucide-icon>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="add-ingredient-row">
+        <div class="form-group grow">
+          <label class="field-label" for="dish-ingredient">Ingrediente</label>
+          <select id="dish-ingredient" class="form-control" [(ngModel)]="newIngredientId" (ngModelChange)="clearIngredientError('ingredient')" name="newIngredientId" [attr.aria-invalid]="ingredientErrors().ingredient ? 'true' : null" [attr.aria-describedby]="ingredientErrors().ingredient ? 'dish-ingredient-error' : null">
+            <option value="">Seleccionar ingrediente</option>
+            @for (i of ingredientStore.ingredients(); track i.id) {
+              <option [value]="i.id">{{ i.name }} ({{ i.unit }})</option>
+            }
+          </select>
+          @if (ingredientErrors().ingredient) {
+            <p class="field-error" id="dish-ingredient-error">{{ ingredientErrors().ingredient }}</p>
+          }
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="dish-ingredient-qty">Cantidad</label>
+          <input id="dish-ingredient-qty" type="number" class="form-control qty-input" [(ngModel)]="newIngredientQty" (ngModelChange)="clearIngredientError('quantity')" name="newIngredientQty" [attr.aria-invalid]="ingredientErrors().quantity ? 'true' : null" [attr.aria-describedby]="ingredientErrors().quantity ? 'dish-ingredient-qty-error' : null" />
+          @if (ingredientErrors().quantity) {
+            <p class="field-error" id="dish-ingredient-qty-error">{{ ingredientErrors().quantity }}</p>
+          }
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" aria-label="Añadir ingrediente" (click)="addIngredient()">
+          <lucide-icon aria-hidden="true" name="plus" [size]="14"></lucide-icon>
+        </button>
+      </div>
+    </fieldset>
+
+    <div class="form-actions">
+      <a class="btn btn-secondary" [routerLink]="listUrl">Cancelar</a>
+      <button type="submit" class="btn btn-primary" [attr.aria-disabled]="loading() ? 'true' : null">
+        @if (loading()) {
+          Guardando...
+        } @else {
+          Guardar
+        }
+      </button>
+    </div>
+  </form>
+</div>
